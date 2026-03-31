@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <title>Cover editor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        body {
+            background: #f0f0f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .editor {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .controls {
+            min-width: 280px;
+            max-width: 380px;
+            background: #fff;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 14px;
+        }
+
+            .controls label {
+                display: block;
+                margin-bottom: 4px;
+                font-weight: 500;
+            }
+
+            .controls input[type="file"] {
+                width: 100%;
+                font-size: 13px;
+            }
+
+            .controls textarea {
+                width: 100%;
+                min-height: 90px;
+                resize: vertical;
+                padding: 6px 8px;
+                font-size: 14px;
+            }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+            .row span {
+                flex: 1;
+            }
+
+            .row input[type="color"] {
+                width: 40px;
+                height: 24px;
+                padding: 0;
+                border: none;
+                background: none;
+                cursor: pointer;
+            }
+
+            .row input[type="number"],
+            .row select,
+            .row input[type="text"] {
+                width: 120px;
+                padding: 3px 4px;
+                font-size: 13px;
+            }
+
+            .row input[type="range"] {
+                flex: 1;
+            }
+
+        .buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: none;
+            background: #2c7be5;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+            button.secondary {
+                background: #6c757d;
+            }
+
+            button:disabled {
+                opacity: 0.5;
+                cursor: default;
+            }
+
+        .preview-wrapper {
+            flex: 1;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview {
+            background-color: #ddd;
+            background-size: cover;
+            background-position: center;
+            border-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .size-info {
+            font-size: 13px;
+            color: #444;
+            text-align: center;
+        }
+
+        .bg-tint {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0,0,0,0);
+            z-index: 1;
+        }
+
+        .diamond-wrapper {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .diamond-border {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform: rotate(45deg);
+            border: 3px solid #d3d3d3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .diamond-fill {
+            width: 88%;
+            height: 88%;
+            background-color: rgba(211,211,211,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .text-box {
+            width: 78%;
+            height: 78%;
+            transform: rotate(-45deg);
+            transform-origin: center center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-wrap: break-word;
+            overflow: hidden;
+            line-height: 1.2;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 32px;
+        }
+
+        .text-content {
+            display: inline-block;
+            white-space: pre-wrap;
+        }
+
+        @media (max-width: 800px) {
+            body {
+                padding: 10px;
+            }
+
+            .editor {
+                flex-direction: column;
+            }
+
+            .preview-wrapper {
+                width: 100%;
+                overflow: auto;
+            }
+        }
+
+        #presetsFileInput {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Cover editor</h1>
+    <div class="hint">
+        Settings (colour, text, size) are saved in browser. Presets are saved without background image, the image is chosen manually.
+    </div>
+
+    <div class="editor">
+        <div class="controls">
+            <div>
+                <label for="bgInput">Background image:</label>
+                <input type="file" id="bgInput" accept="image/*" />
+            </div>
+
+            <div>
+                <label for="textInput">Text in the frame:</label>
+                <textarea id="textInput">SAMPLE TEXT</textarea>
+            </div>
+
+            <hr>
+
+            <div><strong>Interlayer over background</strong></div>
+            <div class="row">
+                <span>Colour of interlayer:</span>
+                <input type="color" id="tintColor" value="#000000" />
+            </div>
+            <div class="row">
+                <span>Opacity (0–100%):</span>
+                <input type="range" id="tintAlpha" min="0" max="100" value="0" />
+            </div>
+
+            <hr>
+
+            <div><strong>Text background (diamond)</strong></div>
+            <div class="row">
+                <span>Diamond colour:</span>
+                <input type="color" id="overlayColor" value="#d3d3d3" />
+            </div>
+            <div class="row">
+                <span>Opacity (20–100%):</span>
+                <input type="range" id="overlayAlpha" min="20" max="100" value="90" />
+            </div>
+            <div class="row">
+                <span>Text colour:</span>
+                <input type="color" id="textColor" value="#ffffff" />
+            </div>
+            <div class="row">
+                <span>Font size:</span>
+                <input type="number" id="maxFontSize" min="10" max="140" value="48" />
+            </div>
+            <div class="row">
+                <span>Diamond size (% of inner edge):</span>
+                <input type="range" id="diamondSize" min="30" max="100" value="70" />
+            </div>
+
+            <hr>
+
+            <div><strong>Result PNG size</strong></div>
+            <div class="row">
+                <span>Width (px):</span>
+                <input type="number" id="outWidth" min="1" max="4000" value="960" />
+            </div>
+            <div class="row">
+                <span>Height (px):</span>
+                <input type="number" id="outHeight" min="1" max="4000" value="960" />
+            </div>
+
+            <hr>
+
+            <div><strong>Presets</strong></div>
+            <div class="row">
+                <span>Preset name:</span>
+                <input type="text" id="presetName" placeholder="Preset name or empty" />
+            </div>
+            <div class="row">
+                <span>Preset list:</span>
+                <select id="presetSelect">
+                    <option value="">(empty)</option>
+                </select>
+            </div>
+            <div class="buttons">
+                <button type="button" id="savePresetBtn">Save preset</button>
+                <button type="button" id="loadPresetBtn">Load preset</button>
+                <button type="button" id="deletePresetBtn">Delete preset</button>
+            </div>
+            <div style="font-size:12px;color:#666;">
+                If name is empty but preset chosen, then settings will be saved in chosen preset.
+            </div>
+
+            <div class="buttons">
+                <button type="button" id="exportPresetsBtn" class="secondary">Export presets.json</button>
+                <button type="button" id="importPresetsBtn" class="secondary">Import presets.json</button>
+                <input type="file" id="presetsFileInput" accept="application/json" />
+            </div>
+
+            <hr>
+
+            <div class="buttons">
+                <button id="downloadBtn" disabled>Download PNG</button>
+            </div>
+            
+        </div>
+
+        <div class="preview-wrapper">
+            <div class="preview" id="preview">
+                <div class="bg-tint" id="bgTint"></div>
+
+                <div class="diamond-wrapper" id="diamondWrapper">
+                    <div class="diamond-border" id="diamondBorder">
+                        <div class="diamond-fill" id="diamondFill">
+                            <div class="text-box" id="textBox">
+                                <div class="text-content" id="textContent">
+                                    SAMPLE TEXT
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="size-info" id="sizeInfo">
+                Result size: 1080 × 1080 px · Preview on screen: — × — px
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <script>
+        const STATE_KEY = 'visaTemplateState_v7';
+        const PRESETS_KEY = 'visaTemplatePresets_v6';
+
+        const bgInput = document.getElementById('bgInput');
+        const preview = document.getElementById('preview');
+
+        const textInput = document.getElementById('textInput');
+        const textBox = document.getElementById('textBox');
+        const textContent = document.getElementById('textContent');
+
+        const tintColorInput = document.getElementById('tintColor');
+        const tintAlphaInput = document.getElementById('tintAlpha');
+        const bgTint = document.getElementById('bgTint');
+
+        const overlayColorInput = document.getElementById('overlayColor');
+        const overlayAlphaInput = document.getElementById('overlayAlpha');
+        const diamondFill = document.getElementById('diamondFill');
+        const diamondBorder = document.getElementById('diamondBorder');
+
+        const textColorInput = document.getElementById('textColor');
+        const maxFontSizeInput = document.getElementById('maxFontSize');
+        const diamondSizeInput = document.getElementById('diamondSize');
+        const diamondWrapper = document.getElementById('diamondWrapper');
+
+        const outWidthInput = document.getElementById('outWidth');
+        const outHeightInput = document.getElementById('outHeight');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const sizeInfo = document.getElementById('sizeInfo');
+
+        const presetNameInput = document.getElementById('presetName');
+        const presetSelect = document.getElementById('presetSelect');
+        const savePresetBtn = document.getElementById('savePresetBtn');
+        const loadPresetBtn = document.getElementById('loadPresetBtn');
+        const deletePresetBtn = document.getElementById('deletePresetBtn');
+
+        const exportPresetsBtn = document.getElementById('exportPresetsBtn');
+        const importPresetsBtn = document.getElementById('importPresetsBtn');
+        const presetsFileInput = document.getElementById('presetsFileInput');
+
+        function hexToRgb(hex) {
+            let value = hex.replace('#', '');
+            if (value.length === 3) {
+                value = value.split('').map(ch => ch + ch).join('');
+            }
+            const num = parseInt(value, 16);
+            return {
+                r: (num >> 16) & 255,
+                g: (num >> 8) & 255,
+                b: num & 255
+            };
+        }
+
+        function safeGet(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeSet(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (e) { }
+        }
+
+        function updateTint(save) {
+            const rgb = hexToRgb(tintColorInput.value);
+            const alpha = parseInt(tintAlphaInput.value, 10) / 100;
+            bgTint.style.backgroundColor = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+            if (save) saveState();
+        }
+
+        function updateOverlayColor(save) {
+            const rgb = hexToRgb(overlayColorInput.value);
+            const alpha = parseInt(overlayAlphaInput.value, 10) / 100;
+            const rgba = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+            diamondFill.style.backgroundColor = rgba;
+            diamondBorder.style.borderColor = rgba;
+            if (save) saveState();
+        }
+
+        function updateTextColor(save) {
+            textBox.style.color = textColorInput.value;
+            if (save) saveState();
+        }
+
+        function applyPreviewSize(save) {
+            let w = parseInt(outWidthInput.value, 10);
+            let h = parseInt(outHeightInput.value, 10);
+            if (!w || w < 1) w = 1;
+            if (!h || h < 1) h = 1;
+            preview.style.width = w + 'px';
+            preview.style.height = h + 'px';
+
+            const rect = preview.getBoundingClientRect();
+            const pw = Math.round(rect.width);
+            const ph = Math.round(rect.height);
+            sizeInfo.textContent = `Итоговый размер: ${w} × ${h} px`;
+
+            updateDiamondSize(false);
+            if (save) saveState();
+        }
+
+        function updateDiamondSize(save) {
+            const percent = parseInt(diamondSizeInput.value, 10) || 70;
+            const rect = preview.getBoundingClientRect();
+            const minSide = Math.min(rect.width, rect.height);
+            const sizePx = minSide * (percent / 100);
+
+            diamondWrapper.style.width = sizePx + 'px';
+            diamondWrapper.style.height = sizePx + 'px';
+
+            fitText(false);
+            if (save) saveState();
+        }
+
+        function fitText(save) {
+            const maxFont = parseInt(maxFontSizeInput.value, 10) || 48;
+            const minFont = 8;
+            let fontSize = maxFont;
+
+            textContent.style.fontSize = fontSize + 'px';
+            textBox.style.fontSize = fontSize + 'px';
+
+            const maxWidth = textBox.clientWidth;
+            const maxHeight = textBox.clientHeight;
+
+            while ((textBox.scrollWidth > maxWidth || textBox.scrollHeight > maxHeight) && fontSize > minFont) {
+                fontSize -= 1;
+                textContent.style.fontSize = fontSize + 'px';
+                textBox.style.fontSize = fontSize + 'px';
+            }
+            if (save) saveState();
+        }
+
+        function updateText(save) {
+            textContent.textContent = textInput.value || '';
+            fitText(false);
+            if (save) saveState();
+        }
+
+        function collectState() {
+            return {
+                text: textInput.value,
+                tintColor: tintColorInput.value,
+                tintAlpha: tintAlphaInput.value,
+                overlayColor: overlayColorInput.value,
+                overlayAlpha: overlayAlphaInput.value,
+                textColor: textColorInput.value,
+                maxFontSize: maxFontSizeInput.value,
+                diamondSize: diamondSizeInput.value,
+                outWidth: outWidthInput.value,
+                outHeight: outHeightInput.value
+            };
+        }
+
+        function collectPresetState() {
+            return collectState();
+        }
+
+        function applyState(state) {
+            if (!state) return;
+            if (typeof state.text === 'string') textInput.value = state.text;
+            if (state.tintColor) tintColorInput.value = state.tintColor;
+            if (state.tintAlpha != null) tintAlphaInput.value = state.tintAlpha;
+            if (state.overlayColor) overlayColorInput.value = state.overlayColor;
+            if (state.overlayAlpha != null) overlayAlphaInput.value = state.overlayAlpha;
+            if (state.textColor) textColorInput.value = state.textColor;
+            if (state.maxFontSize) maxFontSizeInput.value = state.maxFontSize;
+            if (state.diamondSize) diamondSizeInput.value = state.diamondSize;
+            if (state.outWidth) outWidthInput.value = state.outWidth;
+            if (state.outHeight) outHeightInput.value = state.outHeight;
+
+            updateTint(false);
+            updateOverlayColor(false);
+            updateTextColor(false);
+            applyPreviewSize(false);
+            updateDiamondSize(false);
+            updateText(false);
+        }
+
+        function saveState() {
+            safeSet(STATE_KEY, collectState());
+        }
+
+        function loadPresets() {
+            return safeGet(PRESETS_KEY, {});
+        }
+
+        function savePresets(presets) {
+            safeSet(PRESETS_KEY, presets);
+        }
+
+        function refreshPresetSelect() {
+            const presets = loadPresets();
+            const current = presetSelect.value;
+            presetSelect.innerHTML = '<option value="">(empty)</option>';
+            Object.keys(presets).sort().forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                presetSelect.appendChild(opt);
+            });
+            if (current && presets[current]) {
+                presetSelect.value = current;
+            }
+        }
+
+        bgInput.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.style.backgroundImage = `url('${e.target.result}')`;
+                downloadBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        textInput.addEventListener('input', () => updateText(true));
+        tintColorInput.addEventListener('input', () => updateTint(true));
+        tintAlphaInput.addEventListener('input', () => updateTint(true));
+        overlayColorInput.addEventListener('input', () => updateOverlayColor(true));
+        overlayAlphaInput.addEventListener('input', () => updateOverlayColor(true));
+        textColorInput.addEventListener('input', () => updateTextColor(true));
+        maxFontSizeInput.addEventListener('input', () => fitText(true));
+        diamondSizeInput.addEventListener('input', () => updateDiamondSize(true));
+
+        outWidthInput.addEventListener('input', () => applyPreviewSize(true));
+        outHeightInput.addEventListener('input', () => applyPreviewSize(true));
+
+        window.addEventListener('resize', () => {
+            applyPreviewSize(false);
+            updateDiamondSize(false);
+            fitText(false);
+        });
+
+        savePresetBtn.addEventListener('click', () => {
+            const enteredName = presetNameInput.value.trim();
+            const selectedName = presetSelect.value.trim();
+            const targetName = enteredName || selectedName;
+
+            if (!targetName) {
+                alert('Enter preset name or choose from existing presets.');
+                return;
+            }
+
+            const presets = loadPresets();
+            presets[targetName] = collectPresetState();
+            savePresets(presets);
+            refreshPresetSelect();
+            presetSelect.value = targetName;
+        });
+
+        loadPresetBtn.addEventListener('click', () => {
+            const name = presetSelect.value;
+            if (!name) {
+                alert('Choose preset.');
+                return;
+            }
+            const presets = loadPresets();
+            const st = presets[name];
+            if (st) {
+                applyState(st);
+                saveState();
+            }
+        });
+
+        deletePresetBtn.addEventListener('click', () => {
+            const name = presetSelect.value;
+            if (!name) {
+                alert('Choose preset to delete.');
+                return;
+            }
+            const presets = loadPresets();
+            if (presets[name] && confirm(`Delete preset "${name}"?`)) {
+                delete presets[name];
+                savePresets(presets);
+                refreshPresetSelect();
+                presetSelect.value = '';
+            }
+        });
+
+        exportPresetsBtn.addEventListener('click', () => {
+            const presets = loadPresets();
+            const data = { presets };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'presets.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        importPresetsBtn.addEventListener('click', () => {
+            presetsFileInput.value = '';
+            presetsFileInput.click();
+        });
+
+        presetsFileInput.addEventListener('change', () => {
+            const file = presetsFileInput.files && presetsFileInput.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const obj = JSON.parse(e.target.result);
+                    const imported = obj && obj.presets ? obj.presets : obj;
+                    if (typeof imported !== 'object' || imported === null) {
+                        alert('Wrong format of presets.json');
+                        return;
+                    }
+                    savePresets(imported);
+                    refreshPresetSelect();
+                    alert('Presets are imported.');
+                } catch (err) {
+                    alert('Error while reading presets.json: ' + err.message);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        });
+
+        downloadBtn.addEventListener('click', async () => {
+            let w = parseInt(outWidthInput.value, 10) || 1080;
+            let h = parseInt(outHeightInput.value, 10) || 1080;
+
+            const scaleX = w / preview.clientWidth;
+            const scaleY = h / preview.clientHeight;
+            const scale = Math.max(scaleX, scaleY);
+
+            const canvas = await html2canvas(preview, {
+                backgroundColor: null,
+                scale: scale
+            });
+
+            const finalCanvas = document.createElement('canvas');
+            finalCanvas.width = w;
+            finalCanvas.height = h;
+            const ctx = finalCanvas.getContext('2d');
+            ctx.drawImage(canvas, 0, 0, w, h);
+
+            const link = document.createElement('a');
+            link.download = 'visa-template.png';
+            link.href = finalCanvas.toDataURL('image/png');
+            link.click();
+        });
+
+        window.addEventListener('load', () => {
+            const savedState = safeGet(STATE_KEY, null);
+            if (savedState) {
+                applyState(savedState);
+            } else {
+                updateTint(false);
+                updateOverlayColor(false);
+                updateTextColor(false);
+                applyPreviewSize(false);
+                updateDiamondSize(false);
+                updateText(false);
+            }
+            refreshPresetSelect();
+            applyPreviewSize(false);
+            updateDiamondSize(false);
+            fitText(false);
+        });
+    </script>
+</body>
+</html>
